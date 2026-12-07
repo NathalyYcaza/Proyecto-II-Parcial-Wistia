@@ -1,3 +1,5 @@
+from decimal import Decimal
+
 import pandas as pd
 from conexion import conectar
 
@@ -9,7 +11,15 @@ def consultar(sql, parametros=None):
             cursor.execute(sql, parametros)
             filas = cursor.fetchall()
             columnas = [col.name for col in cursor.description]
-    return pd.DataFrame(filas, columns=columnas)
+    datos = pd.DataFrame(filas, columns=columnas)
+
+    # PostgreSQL devuelve los NUMERIC como Decimal y pandas los guarda como
+    # texto ("object"). Altair los mostraba mal en los tooltips (ej. "\"367\""
+    # en vez de 36.7). Se pasan a float para que se traten como numeros.
+    for columna in datos.columns:
+        if datos[columna].map(lambda v: isinstance(v, Decimal)).any():
+            datos[columna] = datos[columna].astype(float)
+    return datos
 
 
 def opciones(sql, primera="Todos"):

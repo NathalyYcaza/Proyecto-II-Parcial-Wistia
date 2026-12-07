@@ -1,6 +1,51 @@
 
 import altair as alt
+import pandas as pd
 import streamlit as st
+
+# Nombres que se muestran al usuario para cada columna que devuelven las
+# funciones SQL (tooltips de los graficos, tablas y archivos CSV).
+NOMBRES = {
+    "puesto": "Puesto",
+    "anio": "Año",
+    "mes": "Mes",
+    "dia": "Día",
+    "franja": "Franja horaria",
+    "video": "Video",
+    "tipo": "Tipo",
+    "pais": "País",
+    "zona": "Zona",
+    "plataforma": "Plataforma",
+    "navegador": "Navegador",
+    "cuenta": "Cuenta",
+    "segmento": "Segmento",
+    "reproducciones": "Reproducciones",
+    "conversiones": "Conversiones",
+    "visitantes": "Visitantes",
+    "horas_vistas": "Horas vistas",
+    "pct_visto_promedio": "% visto promedio",
+    "porcentaje": "% del total",
+}
+
+
+def nombre_columna(columna):
+    return NOMBRES.get(columna, columna.replace("_", " ").capitalize())
+
+
+def _tooltips(datos):
+    """Tooltip con nombres en español y numeros con formato (1,234 o 36.7)."""
+    lista = []
+    for columna in datos.columns:
+        if columna == "etiqueta":          # columna auxiliar del ranking
+            continue
+        if pd.api.types.is_integer_dtype(datos[columna]):
+            lista.append(alt.Tooltip(columna, title=nombre_columna(columna), format=","))
+        elif pd.api.types.is_float_dtype(datos[columna]):
+            lista.append(alt.Tooltip(columna, title=nombre_columna(columna), format=",.1f"))
+        else:
+            lista.append(alt.Tooltip(columna, title=nombre_columna(columna)))
+    return lista
+
 
 # Colores del nuevo diseño
 COLORES = {
@@ -270,7 +315,7 @@ def grafico_barras(datos, x, y, color="azul",
                 y,
                 axis=alt.Axis(format="~s", labels=False, grid=False)
             ),
-            tooltip=[c for c in datos.columns if c != "etiqueta"]
+            tooltip=_tooltips(datos)
         )
 
         barras = base.mark_bar(
@@ -300,9 +345,9 @@ def grafico_barras(datos, x, y, color="azul",
             ),
             y=alt.Y(
                 y,
-                axis=alt.Axis(format="~s", grid=True)
+                axis=alt.Axis(format=",.0f", grid=True)
             ),
-            tooltip=list(datos.columns)
+            tooltip=_tooltips(datos)
         )
 
         barras = base.mark_bar(
@@ -316,7 +361,7 @@ def grafico_barras(datos, x, y, color="azul",
             color="#222044",
             fontWeight=600
         ).encode(
-            text=alt.Text(y, format=".3~s")
+            text=alt.Text(y, format=",")
         )
 
     st.altair_chart(
@@ -341,9 +386,9 @@ def grafico_linea(datos, x, y, color="azul", alto=340):
         ),
         y=alt.Y(
             y,
-            axis=alt.Axis(format="~s")
+            axis=alt.Axis(format=",.0f")
         ),
-        tooltip=list(datos.columns)
+        tooltip=_tooltips(datos)
     )
 
     area = base.mark_area(
