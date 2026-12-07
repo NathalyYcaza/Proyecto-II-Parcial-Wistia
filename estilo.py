@@ -233,23 +233,44 @@ def _configurar(grafico, alto):
     )
 
 
+def _etiquetas_unicas(nombres):
+    """Si dos filas tienen el mismo nombre (ej. dos videos llamados igual),
+    al segundo se le agrega (2), al tercero (3)... para que Altair no los
+    junte en una sola barra (eso sumaba sus vistas y desordenaba el ranking)."""
+    contador = {}
+    etiquetas = []
+    for nombre in nombres:
+        contador[nombre] = contador.get(nombre, 0) + 1
+        if contador[nombre] == 1:
+            etiquetas.append(nombre)
+        else:
+            etiquetas.append(f"{nombre} ({contador[nombre]})")
+    return etiquetas
+
+
 def grafico_barras(datos, x, y, color="azul",
                    horizontal=False, alto=320):
 
     fuerte, claro = COLORES[color]
 
     if horizontal:
+        # Ranking: el valor mayor va arriba. El orden se calcula aqui y se le
+        # pasa a Altair como lista, asi no depende de como lo ordene Altair.
+        datos = datos.sort_values(y, ascending=False, kind="stable").copy()
+        datos["etiqueta"] = _etiquetas_unicas(datos[x].astype(str))
+        orden = datos["etiqueta"].tolist()
+
         base = alt.Chart(datos).encode(
             y=alt.Y(
-                x,
-                sort="-x",
+                "etiqueta",
+                sort=orden,
                 axis=alt.Axis(labelLimit=260, grid=False)
             ),
             x=alt.X(
                 y,
                 axis=alt.Axis(format="~s", labels=False, grid=False)
             ),
-            tooltip=list(datos.columns)
+            tooltip=[c for c in datos.columns if c != "etiqueta"]
         )
 
         barras = base.mark_bar(
