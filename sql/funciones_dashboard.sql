@@ -217,24 +217,36 @@ $$;
 -- tendencias
 
 -- KPIs: total, promedio mensual y mejor mes
-CREATE OR REPLACE FUNCTION fn_tendencia_kpis(p_anio int)
-RETURNS TABLE (reproducciones bigint, promedio_mes numeric, mejor_mes text)
+CREATE OR REPLACE FUNCTION public.fn_tendencia_kpis(
+    p_anio integer
+)
+RETURNS TABLE(
+    reproducciones bigint,
+    promedio_mes numeric,
+    mejor_mes text
+)
 LANGUAGE sql STABLE AS $$
-SELECT SUM(t.total),
-       ROUND(AVG(t.total), 0),
-       (SELECT f2.anio_mes::text
-        FROM fact_reproduccion r2
-                 JOIN dim_fecha f2 ON r2.fecha_key = f2.fecha_key
-        WHERE (p_anio IS NULL OR f2.anio = p_anio)
-        GROUP BY f2.anio_mes
-        ORDER BY COUNT(*) DESC
-           LIMIT 1)
-FROM (SELECT f.anio_mes, COUNT(*) AS total
+WITH mensual AS MATERIALIZED (
+    SELECT
+        f.anio_mes,
+        COUNT(*) AS total
     FROM fact_reproduccion r
     JOIN dim_fecha f ON r.fecha_key = f.fecha_key
     WHERE (p_anio IS NULL OR f.anio = p_anio)
-    GROUP BY f.anio_mes) t;
+    GROUP BY f.anio_mes
+)
+SELECT
+    SUM(m.total)::bigint,
+    ROUND(AVG(m.total), 0),
+    (
+        SELECT m2.anio_mes::text
+        FROM mensual m2
+        ORDER BY m2.total DESC
+        LIMIT 1
+    )
+FROM mensual m;
 $$;
+
 
 -- Reproducciones por mes
 CREATE OR REPLACE FUNCTION fn_tendencia_mes(p_anio int)
