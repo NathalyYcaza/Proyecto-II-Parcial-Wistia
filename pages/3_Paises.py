@@ -1,6 +1,6 @@
 import streamlit as st
 from db import consultar, opciones, valor
-from estilo import titulo, tarjeta, grafico_barras, metrica_texto
+from estilo import titulo, tarjeta, grafico_barras, metrica_texto, tabla, nombre_archivo
 
 titulo("Audiencia", "¿Desde dónde", "nos ven?",
        "Reproducciones por zona y por país.")
@@ -27,6 +27,4 @@ with tarjeta("Mapa de audiencia", "Top 10 países", "azul"):
     grafico_barras(paises.head(10), "pais", "reproducciones", "azul", horizontal=True, alto=400)
 
 with tarjeta("Detalle", "Todos los países", "lila"):
-    st.dataframe(paises, hide_index=True, column_config={
-        "puesto": "#", "pais": "País", "zona": "Zona", "reproducciones": "Reproducciones",
-        "visitantes": "Visitantes", "conversiones": "Conversiones"})
+    tabla(paises, nombre_archivo("paises", anio, zona))

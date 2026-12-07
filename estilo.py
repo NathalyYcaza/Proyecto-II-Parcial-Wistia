@@ -1,4 +1,6 @@
 
+import mimetypes
+import re
 import textwrap
 
 import altair as alt
@@ -47,6 +49,57 @@ def _tooltips(datos):
         else:
             lista.append(alt.Tooltip(columna, title=nombre_columna(columna)))
     return lista
+
+
+# En algunos Windows el registro dice que los .js son "text/plain" y el
+# navegador no carga las tablas ni el boton de descarga. Esto lo corrige.
+mimetypes.add_type("application/javascript", ".js")
+
+# Columnas con nombres largos: en las tablas se muestran mas anchas
+COLUMNAS_TEXTO_LARGO = ("video", "cuenta", "pais")
+
+
+def nombre_archivo(base, *filtros):
+    """top_videos + (2025, 'Video') -> 'top_videos_2025_video.csv'.
+    Los filtros 'Todos'/'Todas' no se agregan al nombre."""
+    partes = [base] + [str(f) for f in filtros if f not in (None, "Todos", "Todas")]
+    texto = "_".join(partes).lower()
+    return re.sub(r"[^a-z0-9áéíóúñ_]+", "_", texto) + ".csv"
+
+
+def _csv(datos):
+    """CSV estandar: separado por comas, decimales con punto (igual que en la
+    app) y codificacion utf-8-sig para que Excel muestre bien las tildes."""
+    tabla = datos.rename(columns=nombre_columna)
+    return tabla.to_csv(index=False).encode("utf-8-sig")
+
+
+def boton_csv(datos, archivo):
+    st.download_button("Descargar CSV", _csv(datos), file_name=archivo, mime="text/csv",
+                       icon=":material/download:", key="csv_" + archivo, on_click="ignore")
+
+
+def tabla(datos, archivo, alto="auto"):
+    """Tabla de resultados con los nombres de columna en español
+    y el boton para descargarla como reporte CSV."""
+    configuracion = {}
+    for columna in datos.columns:
+        titulo_columna = nombre_columna(columna)
+        if columna in COLUMNAS_TEXTO_LARGO:
+            configuracion[columna] = st.column_config.TextColumn(titulo_columna, width="large")
+        elif pd.api.types.is_float_dtype(datos[columna]):
+            configuracion[columna] = st.column_config.NumberColumn(titulo_columna, format="%.1f")
+        else:
+            configuracion[columna] = titulo_columna
+    st.dataframe(datos, hide_index=True, column_config=configuracion, height=alto)
+    boton_csv(datos, archivo)
+
+
+def ver_datos(datos, archivo):
+    """Para los graficos que no tienen tabla: los datos quedan
+    dentro de un desplegable, con su boton de descarga."""
+    with st.expander("Ver datos y descargar"):
+        tabla(datos, archivo)
 
 
 # Colores del nuevo diseño

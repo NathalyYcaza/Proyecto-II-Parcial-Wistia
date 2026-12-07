@@ -1,6 +1,6 @@
 import streamlit as st
 from db import consultar, opciones, valor
-from estilo import titulo, tarjeta, grafico_barras, metrica_texto
+from estilo import titulo, tarjeta, grafico_barras, metrica_texto, tabla, ver_datos, nombre_archivo
 
 titulo("Clientes", "Cuentas", "más activas",
        "Los clientes de Wistia cuyos videos tienen más reproducciones.")
@@ -27,12 +27,10 @@ col1, col2 = st.columns([1, 2])
 with col1:
     with tarjeta("Segmentos", "Por segmento", "rosa"):
         grafico_barras(por_segmento, "segmento", "reproducciones", "rosa", horizontal=True, alto=400)
+        ver_datos(por_segmento, nombre_archivo("segmentos", anio, segmento))
 with col2:
     with tarjeta("Ranking", "Top 10 cuentas", "azul"):
         grafico_barras(top, "cuenta", "reproducciones", "azul", horizontal=True, alto=400)
 
 with tarjeta("Detalle", "Datos de cada cuenta", "lila"):
-    st.dataframe(top, hide_index=True, column_config={
-        "puesto": "#", "cuenta": "Cuenta", "segmento": "Segmento",
-        "reproducciones": "Reproducciones", "horas_vistas": "Horas vistas",
-        "conversiones": "Conversiones"})
+    tabla(top, nombre_archivo("top_cuentas", anio, segmento))

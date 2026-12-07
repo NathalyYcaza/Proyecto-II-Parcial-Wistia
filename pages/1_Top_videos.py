@@ -3,7 +3,7 @@
 
 import streamlit as st
 from db import consultar, opciones, valor
-from estilo import titulo, tarjeta, grafico_barras
+from estilo import titulo, tarjeta, grafico_barras, tabla, nombre_archivo
 
 titulo("Ranking de contenido", "Top 10 videos", "más vistos",
        "Los videos con más reproducciones según el año y el tipo elegido.")
@@ -35,7 +35,4 @@ with tarjeta("Ranking", "Los 10 videos con más reproducciones", "lila"):
     grafico_barras(top, "video", "reproducciones", "lila", horizontal=True, alto=420)
 
 with tarjeta("Detalle", "Datos de cada video", "azul"):
-    st.dataframe(top, hide_index=True, column_config={
-        "puesto": "#", "video": "Video", "tipo": "Tipo", "reproducciones": "Reproducciones",
-        "horas_vistas": "Horas vistas", "pct_visto_promedio": "% visto promedio",
-        "conversiones": "Conversiones"})
+    tabla(top, nombre_archivo("top_videos", anio, tipo))

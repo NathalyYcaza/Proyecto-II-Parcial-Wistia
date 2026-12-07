@@ -1,6 +1,6 @@
 import streamlit as st
 from db import consultar
-from estilo import titulo, tarjeta, grafico_barras
+from estilo import titulo, tarjeta, grafico_barras, ver_datos
 
 titulo("Video Data Warehouse", "Wistia", "Dashboard",
        "Resumen general de todas las reproducciones guardadas en el DW.")
@@ -29,3 +29,5 @@ with col1:
 with col2:
     with tarjeta("Negocio", "Conversiones por año", "rosa"):
         grafico_barras(por_anio, "anio", "conversiones", "rosa")
+
+ver_datos(por_anio, "resumen_por_anio.csv")

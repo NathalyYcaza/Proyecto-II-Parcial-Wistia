@@ -1,6 +1,6 @@
 import streamlit as st
 from db import consultar, opciones, valor
-from estilo import titulo, tarjeta, grafico_barras
+from estilo import titulo, tarjeta, grafico_barras, ver_datos, nombre_archivo
 
 titulo("Audiencia", "¿Con qué", "dispositivo?",
        "Reproducciones por tipo de dispositivo, sistema y navegador.")
@@ -24,6 +24,8 @@ col1, col2 = st.columns(2)
 with col1:
     with tarjeta("Sistemas", "Por plataforma", "azul"):
         grafico_barras(plataformas, "plataforma", "reproducciones", "azul")
+        ver_datos(plataformas, nombre_archivo("plataformas", anio))
 with col2:
     with tarjeta("Navegadores", "Por navegador", "lila"):
         grafico_barras(navegadores, "navegador", "reproducciones", "lila", horizontal=True)
+        ver_datos(navegadores, nombre_archivo("navegadores", anio))
