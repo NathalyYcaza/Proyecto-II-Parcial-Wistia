@@ -109,20 +109,40 @@ $$;
 -- top videos
 
 -- KPIs de la página Top videos
-CREATE OR REPLACE FUNCTION fn_top_videos_kpis(p_anio int, p_tipo varchar)
-RETURNS TABLE (reproducciones bigint, horas numeric, pct_completas numeric,
-               conversiones bigint)
-LANGUAGE sql STABLE AS $$
-SELECT COUNT(*),
-       ROUND(SUM(r.segundos_vistos) / 3600, 0),
-       ROUND(AVG(r.es_completa) * 100, 1),
-       SUM(r.conversiones)
-FROM fact_reproduccion r
-         JOIN dim_media m ON r.media_key = m.media_key
-         JOIN dim_fecha f ON r.fecha_key = f.fecha_key
-WHERE (p_anio IS NULL OR f.anio = p_anio)
-  AND (p_tipo IS NULL OR m.tipo = p_tipo);
+CREATE OR REPLACE FUNCTION public.fn_top_videos_kpis(
+    p_anio integer,
+    p_tipo character varying
+)
+RETURNS TABLE(
+    reproducciones bigint,
+    horas numeric,
+    pct_completas numeric,
+    conversiones bigint
+)
+LANGUAGE plpgsql STABLE AS $$
+BEGIN
+    IF p_anio IS NULL AND p_tipo IS NULL THEN
+        RETURN QUERY
+        SELECT COUNT(*),
+               ROUND(SUM(r.segundos_vistos) / 3600, 0),
+               ROUND(AVG(r.es_completa) * 100, 1),
+               SUM(r.conversiones)
+        FROM fact_reproduccion r;
+    ELSE
+        RETURN QUERY
+        SELECT COUNT(*),
+               ROUND(SUM(r.segundos_vistos) / 3600, 0),
+               ROUND(AVG(r.es_completa) * 100, 1),
+               SUM(r.conversiones)
+        FROM fact_reproduccion r
+        JOIN dim_media m ON r.media_key = m.media_key
+        JOIN dim_fecha f ON r.fecha_key = f.fecha_key
+        WHERE (p_anio IS NULL OR f.anio = p_anio)
+          AND (p_tipo IS NULL OR m.tipo = p_tipo);
+    END IF;
+END;
 $$;
+
 
 -- Top 10 videos más vistos
 CREATE OR REPLACE FUNCTION fn_top_videos(p_anio int, p_tipo varchar)
