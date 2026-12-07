@@ -1,0 +1,15 @@
+# Colores y letras del dashboard (estilo Wistia)
+[theme]
+base = "dark"
+primaryColor = "#3D5AFE"
+backgroundColor = "#020B3A"
+secondaryBackgroundColor = "#0B1A5C"
+textColor = "#FFFFFF"
+linkColor = "#A5B4FF"
+font = "Inter:https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap"
+headingFont = "Outfit:https://fonts.googleapis.com/css2?family=Outfit:wght@700;800;900&display=swap"
+chartCategoricalColors = ["#3D5AFE", "#B79CFF", "#F48FD8", "#7FD3FF"]
+
+[theme.sidebar]
+backgroundColor = "#00062A"
+secondaryBackgroundColor = "#0B1A5C"
