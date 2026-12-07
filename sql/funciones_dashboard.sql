@@ -145,26 +145,73 @@ $$;
 
 
 -- Top 10 videos más vistos
-CREATE OR REPLACE FUNCTION fn_top_videos(p_anio int, p_tipo varchar)
-RETURNS TABLE (puesto bigint, video varchar, tipo varchar, reproducciones bigint,
-               horas_vistas numeric, pct_visto_promedio numeric, conversiones bigint)
-LANGUAGE sql STABLE AS $$
-SELECT ROW_NUMBER() OVER (ORDER BY COUNT(*) DESC),
-    m.nombre,
-       m.tipo,
-       COUNT(*),
-       ROUND(SUM(r.segundos_vistos) / 3600, 1),
-       ROUND(AVG(r.porcentaje_visto), 1),
-       SUM(r.conversiones)
-FROM fact_reproduccion r
-         JOIN dim_media m ON r.media_key = m.media_key
-         JOIN dim_fecha f ON r.fecha_key = f.fecha_key
-WHERE (p_anio IS NULL OR f.anio = p_anio)
-  AND (p_tipo IS NULL OR m.tipo = p_tipo)
-GROUP BY m.media_key, m.nombre, m.tipo
-ORDER BY COUNT(*) DESC
-    LIMIT 10;
+
+CREATE OR REPLACE FUNCTION public.fn_top_videos(
+    p_anio integer,
+    p_tipo character varying
+)
+RETURNS TABLE(
+    puesto bigint,
+    video character varying,
+    tipo character varying,
+    reproducciones bigint,
+    horas_vistas numeric,
+    pct_visto_promedio numeric,
+    conversiones bigint
+)
+LANGUAGE plpgsql STABLE AS $$
+BEGIN
+    IF p_anio IS NULL THEN
+
+        -- Agrupar primero por video
+        RETURN QUERY
+        WITH por_media AS (
+            SELECT
+                r.media_key,
+                COUNT(*) AS total,
+                ROUND(SUM(r.segundos_vistos) / 3600, 1) AS horas,
+                ROUND(AVG(r.porcentaje_visto), 1) AS porcentaje,
+                SUM(r.conversiones) AS total_conversiones
+            FROM fact_reproduccion r
+            GROUP BY r.media_key
+        )
+        SELECT
+            ROW_NUMBER() OVER (ORDER BY p.total DESC),
+            m.nombre,
+            m.tipo,
+            p.total,
+            p.horas,
+            p.porcentaje,
+            p.total_conversiones
+        FROM por_media p
+        JOIN dim_media m ON p.media_key = m.media_key
+        WHERE (p_tipo IS NULL OR m.tipo = p_tipo)
+        ORDER BY p.total DESC
+        LIMIT 10;
+    ELSE
+        -- Con filtro de año: mantener consulta original
+        RETURN QUERY
+        SELECT
+            ROW_NUMBER() OVER (ORDER BY COUNT(*) DESC),
+            m.nombre,
+            m.tipo,
+            COUNT(*),
+            ROUND(SUM(r.segundos_vistos) / 3600, 1),
+            ROUND(AVG(r.porcentaje_visto), 1),
+            SUM(r.conversiones)
+        FROM fact_reproduccion r
+        JOIN dim_media m ON r.media_key = m.media_key
+        JOIN dim_fecha f ON r.fecha_key = f.fecha_key
+        WHERE (p_anio IS NULL OR f.anio = p_anio)
+          AND (p_tipo IS NULL OR m.tipo = p_tipo)
+        GROUP BY m.media_key, m.nombre, m.tipo
+        ORDER BY COUNT(*) DESC
+        LIMIT 10;
+
+    END IF;
+END;
 $$;
+
 
 
 -- tendencias
