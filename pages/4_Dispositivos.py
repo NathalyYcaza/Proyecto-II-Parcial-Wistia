@@ -1,6 +1,6 @@
 import streamlit as st
 from db import consultar, opciones, valor
-from estilo import titulo, tarjeta, grafico_barras, ver_datos, nombre_archivo
+from estilo import titulo, tarjeta, grafico_barras, ver_datos, nombre_archivo, sin_datos
 
 titulo("Audiencia", "¿Con qué", "dispositivo?",
        "Reproducciones por tipo de dispositivo, sistema y navegador.")
@@ -11,6 +11,8 @@ parametros = [valor(anio)]
 tipos = consultar("SELECT * FROM fn_dispositivo_tipo(%s)", parametros)
 plataformas = consultar("SELECT * FROM fn_dispositivo_plataforma(%s)", parametros)
 navegadores = consultar("SELECT * FROM fn_dispositivo_navegador(%s)", parametros)
+if tipos.empty:
+    sin_datos({"Año": anio})
 
 # Un KPI por cada tipo (Escritorio, Movil) + el navegador más usado
 columnas = st.columns(len(tipos) + 1)

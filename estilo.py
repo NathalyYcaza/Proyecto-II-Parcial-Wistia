@@ -95,6 +95,21 @@ def tabla(datos, archivo, alto="auto"):
     boton_csv(datos, archivo)
 
 
+def sin_datos(filtros=None):
+    """Mensaje cuando la consulta no devuelve filas. Dice que filtros se usaron
+    y que hacer. Despues detiene la pagina (no se dibujan graficos vacios).
+    filtros: diccionario como {"Año": anio, "Tipo": tipo}."""
+    elegidos = [f"{nombre}: {valor}" for nombre, valor in (filtros or {}).items()
+                if valor not in (None, "Todos", "Todas")]
+    if elegidos:
+        st.info(f"No hay reproducciones con {' y '.join(elegidos)}. "
+                "Prueba con otro valor o elige «Todos» en el filtro.", icon=":material/search_off:")
+    else:
+        st.info("Todavía no hay reproducciones cargadas en el Data Warehouse. "
+                "Ejecuta el ETL y vuelve a abrir la página.", icon=":material/search_off:")
+    st.stop()
+
+
 def ver_datos(datos, archivo):
     """Para los graficos que no tienen tabla: los datos quedan
     dentro de un desplegable, con su boton de descarga."""

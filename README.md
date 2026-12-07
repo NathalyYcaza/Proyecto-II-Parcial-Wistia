@@ -28,6 +28,8 @@ Proyecto-II-Parcial-Wistia/
 │   ├── 3_Paises.py              # Audiencia por país (filtro año y zona)
 │   ├── 4_Dispositivos.py        # Escritorio vs móvil, plataformas y navegadores
 │   └── 5_Cuentas.py             # Cuentas más activas (filtro año y segmento)
+├── pruebas/
+│   └── prueba_filtros.py        # Pruebas funcionales: filtros, datos y mensajes
 ├── sql/
 │   └── funciones_dashboard.sql  # Funciones de PostgreSQL con todas las consultas
 ├── conexion.py                  # Conexión a PostgreSQL con psycopg
@@ -38,3 +40,15 @@ Proyecto-II-Parcial-Wistia/
 └── README.md
 ```
 
+## Pruebas funcionales
+
+Con PostgreSQL encendido y `.streamlit/secrets.toml` configurado:
+
+```bash
+python pruebas/prueba_filtros.py
+```
+
+Abre cada página con todas las combinaciones de filtros (no debe haber errores y debe
+mostrar gráficos o el mensaje de "no hay reproducciones") y revisa que los datos cuadren:
+totales iguales a la suma de sus partes, rankings de mayor a menor y filtros que solo dejan
+lo elegido. Al final muestra cuántas pruebas pasaron.

@@ -1,6 +1,6 @@
 import streamlit as st
 from db import consultar, opciones, valor
-from estilo import titulo, tarjeta, grafico_barras, metrica_texto, tabla, ver_datos, nombre_archivo
+from estilo import titulo, tarjeta, grafico_barras, metrica_texto, tabla, ver_datos, nombre_archivo, sin_datos
 
 titulo("Clientes", "Cuentas", "más activas",
        "Los clientes de Wistia cuyos videos tienen más reproducciones.")
@@ -14,8 +14,7 @@ por_segmento = consultar("SELECT * FROM fn_cuentas_segmento(%s, %s)", parametros
 top = consultar("SELECT * FROM fn_top_cuentas(%s, %s)", parametros)
 
 if top.empty:
-    st.warning("No hay datos para los filtros elegidos.")
-    st.stop()
+    sin_datos({"Año": anio, "Segmento": segmento})
 
 k1, k2, k3 = st.columns([2, 1, 1])
 metrica_texto(k1, "Cuenta #1", top["cuenta"][0])

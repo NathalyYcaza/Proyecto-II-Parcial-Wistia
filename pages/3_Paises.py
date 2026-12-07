@@ -1,6 +1,6 @@
 import streamlit as st
 from db import consultar, opciones, valor
-from estilo import titulo, tarjeta, grafico_barras, metrica_texto, tabla, nombre_archivo
+from estilo import titulo, tarjeta, grafico_barras, metrica_texto, tabla, nombre_archivo, sin_datos
 
 titulo("Audiencia", "¿Desde dónde", "nos ven?",
        "Reproducciones por zona y por país.")
@@ -14,8 +14,7 @@ kpis = consultar("SELECT * FROM fn_paises_kpis(%s, %s)", parametros)
 paises = consultar("SELECT * FROM fn_paises(%s, %s)", parametros)
 
 if paises.empty:
-    st.warning("No hay datos para los filtros elegidos.")
-    st.stop()
+    sin_datos({"Año": anio, "Zona": zona})
 
 k1, k2, k3 = st.columns(3)
 k1.metric("Países", f"{kpis['paises'][0]}")

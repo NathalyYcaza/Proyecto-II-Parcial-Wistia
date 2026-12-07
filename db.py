@@ -1,16 +1,38 @@
 from decimal import Decimal
 
 import pandas as pd
+import psycopg
+import streamlit as st
+
 from conexion import conectar
 
 
+def _detener(mensaje, error=None):
+    st.error(mensaje, icon=":material/error:")
+    if error is not None:
+        with st.expander("Detalle técnico"):
+            st.code(str(error))
+    st.stop()
+
+
 def consultar(sql, parametros=None):
-    """Ejecuta un SELECT y devuelve el resultado como tabla (DataFrame)."""
-    with conectar() as conexion:
-        with conexion.cursor() as cursor:
-            cursor.execute(sql, parametros)
-            filas = cursor.fetchall()
-            columnas = [col.name for col in cursor.description]
+    """Ejecuta un SELECT y devuelve el resultado como tabla (DataFrame).
+    Si algo falla muestra un mensaje claro en la pagina en vez del error tecnico."""
+    try:
+        with conectar() as conexion:
+            with conexion.cursor() as cursor:
+                cursor.execute(sql, parametros)
+                filas = cursor.fetchall()
+                columnas = [col.name for col in cursor.description]
+    except FileNotFoundError:
+        _detener("No existe el archivo .streamlit/secrets.toml. Copia secrets.example.toml "
+                 "con ese nombre y coloca tus datos de PostgreSQL.")
+    except psycopg.OperationalError as error:
+        _detener("No se pudo conectar a PostgreSQL. Revisa que el servidor esté encendido "
+                 "y los datos de .streamlit/secrets.toml.", error)
+    except psycopg.errors.UndefinedFunction as error:
+        _detener("Faltan funciones en la base de datos. Ejecuta sql/funciones_dashboard.sql "
+                 "sobre wistia_dw.", error)
     datos = pd.DataFrame(filas, columns=columnas)
 
     # PostgreSQL devuelve los NUMERIC como Decimal y pandas los guarda como

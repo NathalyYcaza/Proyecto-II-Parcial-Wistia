@@ -1,16 +1,14 @@
 import streamlit as st
 from db import consultar
-from estilo import titulo, tarjeta, grafico_barras, ver_datos
+from estilo import titulo, tarjeta, grafico_barras, ver_datos, sin_datos
 
 titulo("Video Data Warehouse", "Wistia", "Dashboard",
        "Resumen general de todas las reproducciones guardadas en el DW.")
 
-try:
-    kpis = consultar("SELECT * FROM fn_resumen_kpis()")
-except Exception as error:
-    st.error("No se pudo conectar. Revisa .streamlit/secrets.toml y que hayas ejecutado sql/funciones_dashboard.sql")
-    st.write(error)
-    st.stop()
+# si no se puede conectar, consultar() muestra el mensaje y detiene la pagina
+kpis = consultar("SELECT * FROM fn_resumen_kpis()")
+if kpis["reproducciones"][0] == 0:
+    sin_datos()
 
 k1, k2, k3, k4, k5 = st.columns(5)
 k1.metric("Reproducciones", f"{kpis['reproducciones'][0]:,}")
