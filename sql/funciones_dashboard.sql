@@ -45,16 +45,37 @@ $$;
 
 -- KPIs generales del DW
 CREATE OR REPLACE FUNCTION fn_resumen_kpis()
-RETURNS TABLE (reproducciones bigint, horas numeric, visitantes bigint,
-               conversiones bigint, leads bigint)
+RETURNS TABLE (
+    reproducciones bigint,
+    horas numeric,
+    visitantes bigint,
+    conversiones bigint,
+    leads bigint
+)
 LANGUAGE sql STABLE AS $$
-SELECT COUNT(*),
-       ROUND(SUM(r.segundos_vistos) / 3600, 0),
-       COUNT(DISTINCT r.visitante_key),
-       SUM(r.conversiones),
-       SUM(r.leads_nuevos)
-FROM fact_reproduccion r;
+WITH metricas AS (
+    SELECT
+        COUNT(*) AS reproducciones,
+        ROUND(SUM(segundos_vistos) / 3600, 0) AS horas,
+        SUM(conversiones) AS conversiones,
+        SUM(leads_nuevos) AS leads
+    FROM fact_reproduccion
+),
+visitantes_unicos AS (
+    SELECT
+        COUNT(DISTINCT visitante_key) AS visitantes
+    FROM fact_reproduccion
+)
+SELECT
+    m.reproducciones,
+    m.horas,
+    v.visitantes,
+    m.conversiones,
+    m.leads
+FROM metricas m
+CROSS JOIN visitantes_unicos v;
 $$;
+
 
 -- Reproducciones y conversiones por año
 CREATE OR REPLACE FUNCTION fn_resumen_por_anio()
