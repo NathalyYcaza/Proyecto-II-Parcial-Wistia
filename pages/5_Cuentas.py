@@ -1,6 +1,6 @@
 import streamlit as st
 from db import consultar, opciones, valor
-from estilo import titulo, tarjeta, grafico_barras
+from estilo import titulo, tarjeta, grafico_barras, metrica_texto
 
 titulo("Clientes", "Cuentas", "más activas",
        "Los clientes de Wistia cuyos videos tienen más reproducciones.")
@@ -18,7 +18,7 @@ if top.empty:
     st.stop()
 
 k1, k2, k3 = st.columns([2, 1, 1])
-k1.metric("Cuenta #1", top["cuenta"][0])
+metrica_texto(k1, "Cuenta #1", top["cuenta"][0])
 k2.metric("Reproducciones de la #1", f"{top['reproducciones'][0]:,}")
 k3.metric("Segmento con más vistas", por_segmento["segmento"][0])
 

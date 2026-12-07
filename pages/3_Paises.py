@@ -1,6 +1,6 @@
 import streamlit as st
 from db import consultar, opciones, valor
-from estilo import titulo, tarjeta, grafico_barras
+from estilo import titulo, tarjeta, grafico_barras, metrica_texto
 
 titulo("Audiencia", "¿Desde dónde", "nos ven?",
        "Reproducciones por zona y por país.")
@@ -20,7 +20,7 @@ if paises.empty:
 k1, k2, k3 = st.columns(3)
 k1.metric("Países", f"{kpis['paises'][0]}")
 k2.metric("Reproducciones", f"{kpis['reproducciones'][0]:,}")
-k3.metric("País con más vistas", kpis["pais_top"][0])
+metrica_texto(k3, "País con más vistas", kpis["pais_top"][0])
 
 st.write("")
 with tarjeta("Mapa de audiencia", "Top 10 países", "azul"):

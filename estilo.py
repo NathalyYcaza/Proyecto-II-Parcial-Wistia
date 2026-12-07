@@ -1,4 +1,6 @@
 
+import textwrap
+
 import altair as alt
 import pandas as pd
 import streamlit as st
@@ -278,6 +280,35 @@ def _configurar(grafico, alto):
     )
 
 
+def acortar(texto, largo=26):
+    """Corta un texto largo en el ultimo espacio antes de 'largo' y agrega '…'.
+    Se usa en los KPI (el nombre completo queda en el icono de ayuda)."""
+    texto = str(texto)
+    if len(texto) <= largo:
+        return texto
+    corte = texto[:largo].rsplit(" ", 1)[0]
+    return corte.rstrip(" ,.:;-") + "…"
+
+
+def metrica_texto(columna, etiqueta, texto):
+    """KPI cuyo valor es un nombre (cuenta, pais...). Si es muy largo se corta
+    y el nombre completo se ve en el icono (?) junto al titulo."""
+    texto = str(texto)
+    corto = acortar(texto)
+    columna.metric(etiqueta, corto, help=texto if corto != texto else None)
+
+
+def _envolver(texto, ancho=40, lineas=2):
+    """Parte un nombre largo en maximo 2 lineas para el eje del grafico.
+    Si no alcanza, la ultima linea termina en '…' (el nombre completo
+    aparece al pasar el mouse)."""
+    partes = textwrap.wrap(str(texto), ancho) or [""]
+    if len(partes) > lineas:
+        partes = partes[:lineas]
+        partes[-1] = partes[-1].rstrip(" ,.:;-") + "…"
+    return "\n".join(partes)
+
+
 def _etiquetas_unicas(nombres):
     """Si dos filas tienen el mismo nombre (ej. dos videos llamados igual),
     al segundo se le agrega (2), al tercero (3)... para que Altair no los
@@ -302,14 +333,21 @@ def grafico_barras(datos, x, y, color="azul",
         # Ranking: el valor mayor va arriba. El orden se calcula aqui y se le
         # pasa a Altair como lista, asi no depende de como lo ordene Altair.
         datos = datos.sort_values(y, ascending=False, kind="stable").copy()
-        datos["etiqueta"] = _etiquetas_unicas(datos[x].astype(str))
+        datos["etiqueta"] = _etiquetas_unicas([_envolver(n) for n in datos[x]])
         orden = datos["etiqueta"].tolist()
 
         base = alt.Chart(datos).encode(
             y=alt.Y(
                 "etiqueta",
                 sort=orden,
-                axis=alt.Axis(labelLimit=260, grid=False)
+                # cada "\n" de la etiqueta es un salto de linea en el eje
+                axis=alt.Axis(
+                    labelLimit=260, grid=False, labelLineHeight=14,
+                    labelExpr="split(datum.value, '\\n')",
+                    # los nombres de 2 lineas se suben 7px para quedar centrados en su barra
+                    labelOffset={"condition": {"test": "indexof(datum.value, '\\n') >= 0",
+                                               "value": -7}, "value": 0},
+                )
             ),
             x=alt.X(
                 y,
