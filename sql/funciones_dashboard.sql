@@ -79,16 +79,31 @@ $$;
 
 -- Reproducciones y conversiones por año
 CREATE OR REPLACE FUNCTION fn_resumen_por_anio()
-RETURNS TABLE (anio text, reproducciones bigint, conversiones bigint)
+RETURNS TABLE (
+    anio text,
+    reproducciones bigint,
+    conversiones bigint
+)
 LANGUAGE sql STABLE AS $$
-SELECT f.anio::text,
-    COUNT(*),
-       SUM(r.conversiones)
-FROM fact_reproduccion r
-         JOIN dim_fecha f ON r.fecha_key = f.fecha_key
+WITH por_fecha AS (
+    SELECT
+        fecha_key,
+        COUNT(*) AS reproducciones,
+        SUM(conversiones) AS conversiones
+    FROM fact_reproduccion
+    GROUP BY fecha_key
+)
+SELECT
+    f.anio::text,
+    SUM(p.reproducciones)::bigint,
+    SUM(p.conversiones)::bigint
+FROM por_fecha p
+JOIN dim_fecha f
+    ON p.fecha_key = f.fecha_key
 GROUP BY f.anio
 ORDER BY f.anio;
 $$;
+
 
 
 -- top videos
