@@ -31,7 +31,17 @@ def revisar(prueba, condicion, detalle=""):
 # ---------------------------------------------------------------------
 # 1. Cada pagina con todas las combinaciones de filtros
 # ---------------------------------------------------------------------
-PAGINAS = ["0_Resumen", "1_Top_videos", "2_Tendencias", "3_Paises", "4_Dispositivos", "5_Cuentas"]
+
+PAGINAS = [
+    "0_Resumen",
+    "1_Top_videos",
+    "2_Tendencias",
+    "3_Paises",
+    "4_Dispositivos",
+    "5_Cuentas",
+    "6_Engagement"
+]
+
 
 for pagina in PAGINAS:
     app = AppTest.from_file(str(RAIZ / "pages" / f"{pagina}.py"), default_timeout=60)
@@ -107,6 +117,51 @@ for anio in anios:
         if valor(segmento):
             revisar(f"Cuentas {anio}/{segmento}: solo del segmento elegido",
                     (top["segmento"] == segmento).all())
+
+# ---------------------------------------------------------------------
+# 3. Validaciones de Engagement
+# ---------------------------------------------------------------------
+for anio, tipo in [(None, None), (2026, "Video")]:
+    parametros = [anio, tipo]
+    escenario = f"{anio or 'Todos'}/{tipo or 'Todos'}"
+
+    kpis = consultar(
+        "SELECT * FROM fn_engagement_kpis(%s, %s)",
+        parametros
+    )
+
+    calor = consultar(
+        "SELECT * FROM fn_engagement_calor(%s, %s)",
+        parametros
+    )
+
+    duracion = consultar(
+        "SELECT * FROM fn_engagement_duracion(%s, %s)",
+        parametros
+    )
+
+    total = consultar(
+        "SELECT * FROM fn_top_videos_kpis(%s, %s)",
+        parametros
+    )["reproducciones"].iloc[0]
+
+    revisar(
+        f"Engagement {escenario}: mapa de calor = total",
+        calor["reproducciones"].sum() == total
+    )
+
+    revisar(
+        f"Engagement {escenario}: porcentajes validos",
+        (
+            kpis["pct_visto_promedio"].between(0, 100).all()
+            and kpis["pct_completas"].between(0, 100).all()
+        )
+    )
+
+    revisar(
+        f"Engagement {escenario}: duracion no supera total",
+        duracion["reproducciones"].sum() <= total
+    )
 
 # ---------------------------------------------------------------------
 # Resultado
