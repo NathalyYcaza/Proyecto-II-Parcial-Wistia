@@ -1,14 +1,10 @@
-
 import mimetypes
 import re
 import textwrap
-
 import altair as alt
 import pandas as pd
 import streamlit as st
-
 # Nombres que se muestran al usuario para cada columna que devuelven las
-# funciones SQL (tooltips de los graficos, tablas y archivos CSV).
 NOMBRES = {
     "puesto": "Puesto",
     "anio": "Año",
@@ -29,12 +25,12 @@ NOMBRES = {
     "horas_vistas": "Horas vistas",
     "pct_visto_promedio": "% visto promedio",
     "porcentaje": "% del total",
+    "duracion": "Duración",
+    "etiqueta_hora": "Hora",
+    "pct_completas": "% completas",
 }
-
-
 def nombre_columna(columna):
     return NOMBRES.get(columna, columna.replace("_", " ").capitalize())
-
 
 def _tooltips(datos):
     """Tooltip con nombres en español y numeros con formato (1,234 o 36.7)."""
@@ -50,12 +46,11 @@ def _tooltips(datos):
             lista.append(alt.Tooltip(columna, title=nombre_columna(columna)))
     return lista
 
-
 # En algunos Windows el registro dice que los .js son "text/plain" y el
 # navegador no carga las tablas ni el boton de descarga. Esto lo corrige.
 mimetypes.add_type("application/javascript", ".js")
 
-# Columnas con nombres largos: en las tablas se muestran mas anchas
+# Columnas con nombres largos: en las tablas se muestran más anchas
 COLUMNAS_TEXTO_LARGO = ("video", "cuenta", "pais")
 
 
@@ -429,7 +424,6 @@ def grafico_barras(datos, x, y, color="azul",
             height=22,
             color=fuerte
         )
-
         numeros = base.mark_text(
             align="left",
             dx=8,
@@ -438,7 +432,6 @@ def grafico_barras(datos, x, y, color="azul",
         ).encode(
             text=alt.Text(y, format=",")
         )
-
     else:
         base = alt.Chart(datos).encode(
             x=alt.X(
@@ -455,13 +448,11 @@ def grafico_barras(datos, x, y, color="azul",
             ),
             tooltip=_tooltips(datos)
         )
-
         barras = base.mark_bar(
             cornerRadiusTopLeft=6,
             cornerRadiusTopRight=6,
             color=fuerte
         )
-
         numeros = base.mark_text(
             dy=-10,
             color="#222044",
@@ -469,17 +460,14 @@ def grafico_barras(datos, x, y, color="azul",
         ).encode(
             text=alt.Text(y, format=",")
         )
-
     st.altair_chart(
         _configurar(barras + numeros, alto),
         width="stretch",
         theme=None
     )
 
-
 def grafico_linea(datos, x, y, color="azul", alto=340):
     fuerte, claro = COLORES[color]
-
     base = alt.Chart(datos).encode(
         x=alt.X(
             x,
@@ -514,3 +502,24 @@ def grafico_linea(datos, x, y, color="azul", alto=340):
         width="stretch",
         theme=None
     )
+
+def grafico_calor(datos, alto=300):
+    """Mapa de calor: dias de la semana (filas) x horas del día (columnas).
+    Mientras más oscuro el cuadro, más reproducciones.
+    El orden de días y horas lo da la consulta SQL (ORDER BY)."""
+    fuerte, claro = COLORES["azul"]
+    dias = list(dict.fromkeys(datos["dia"]))              # Lunes ... Domingo
+    horas = list(dict.fromkeys(datos["etiqueta_hora"]))   # 00:00 ... 23:00
+
+    grafico = alt.Chart(datos).mark_rect(cornerRadius=4, stroke="white", strokeWidth=2).encode(
+        x=alt.X("etiqueta_hora", sort=horas, axis=alt.Axis(labelAngle=-45, grid=False)),
+        y=alt.Y("dia", sort=dias, axis=alt.Axis(grid=False)),
+        color=alt.Color("reproducciones",
+                        scale=alt.Scale(range=["#F3EEFC", claro, fuerte]),
+                        legend=alt.Legend(title="Reproducciones", format=",.0f", orient="bottom",
+                                          gradientLength=260, titleFontWeight=600)),
+        tooltip=[alt.Tooltip("dia", title="Día"),
+                 alt.Tooltip("etiqueta_hora", title="Hora"),
+                 alt.Tooltip("reproducciones", title="Reproducciones", format=",")],
+    )
+    st.altair_chart(_configurar(grafico, alto), width="stretch", theme=None)

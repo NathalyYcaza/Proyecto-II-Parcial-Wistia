@@ -419,6 +419,75 @@ ORDER BY COUNT(*) DESC
 $$;
 
 
+-- engagement
+
+-- KPIs de engagement: % visto promedio, % de reproducciones completas,
+-- y el día y la hora con más reproducciones
+CREATE OR REPLACE FUNCTION fn_engagement_kpis(p_anio int, p_tipo varchar)
+RETURNS TABLE (pct_visto_promedio numeric, pct_completas numeric,
+               mejor_dia varchar, mejor_hora varchar)
+LANGUAGE sql STABLE AS $$
+WITH filtrado AS MATERIALIZED (
+    SELECT r.porcentaje_visto, r.es_completa, f.nombre_dia, h.etiqueta
+    FROM fact_reproduccion r
+    JOIN dim_fecha f ON r.fecha_key = f.fecha_key
+    JOIN dim_hora h ON r.hora_key = h.hora_key
+    JOIN dim_media m ON r.media_key = m.media_key
+    WHERE (p_anio IS NULL OR f.anio = p_anio)
+      AND (p_tipo IS NULL OR m.tipo = p_tipo)
+)
+SELECT ROUND(AVG(porcentaje_visto), 1),
+       ROUND(AVG(es_completa) * 100, 1),
+       (SELECT nombre_dia FROM filtrado
+        GROUP BY nombre_dia ORDER BY COUNT(*) DESC LIMIT 1),
+       (SELECT etiqueta FROM filtrado
+        GROUP BY etiqueta ORDER BY COUNT(*) DESC LIMIT 1)
+FROM filtrado;
+$$;
+
+-- Mapa de calor: reproducciones por día de la semana y hora del día
+CREATE OR REPLACE FUNCTION fn_engagement_calor(p_anio int, p_tipo varchar)
+RETURNS TABLE (dia_semana smallint, dia varchar, hora smallint,
+               etiqueta_hora varchar, reproducciones bigint)
+LANGUAGE sql STABLE AS $$
+SELECT f.dia_semana, f.nombre_dia, h.hora, h.etiqueta, COUNT(*)
+FROM fact_reproduccion r
+         JOIN dim_fecha f ON r.fecha_key = f.fecha_key
+         JOIN dim_hora h ON r.hora_key = h.hora_key
+         JOIN dim_media m ON r.media_key = m.media_key
+WHERE (p_anio IS NULL OR f.anio = p_anio)
+  AND (p_tipo IS NULL OR m.tipo = p_tipo)
+GROUP BY f.dia_semana, f.nombre_dia, h.hora, h.etiqueta
+ORDER BY f.dia_semana, h.hora;
+$$;
+
+-- % visto y % de reproducciones completas según la duración del video
+CREATE OR REPLACE FUNCTION fn_engagement_duracion(p_anio int, p_tipo varchar)
+RETURNS TABLE (duracion varchar, reproducciones bigint,
+               pct_visto_promedio numeric, pct_completas numeric)
+LANGUAGE sql STABLE AS $$
+SELECT m.rango_duracion,
+       COUNT(*),
+       ROUND(AVG(r.porcentaje_visto), 1),
+       ROUND(AVG(r.es_completa) * 100, 1)
+FROM fact_reproduccion r
+         JOIN dim_media m ON r.media_key = m.media_key
+         JOIN dim_fecha f ON r.fecha_key = f.fecha_key
+WHERE m.rango_duracion <> 'Sin duracion'
+  AND (p_anio IS NULL OR f.anio = p_anio)
+  AND (p_tipo IS NULL OR m.tipo = p_tipo)
+GROUP BY m.rango_duracion
+-- de la más corta a la más larga
+ORDER BY CASE m.rango_duracion
+             WHEN '<1 min' THEN 1
+             WHEN '1-5 min' THEN 2
+             WHEN '5-15 min' THEN 3
+             WHEN '>15 min' THEN 4
+             END;
+$$;
+
+
+
 -- pruebas
 -- SELECT * FROM fn_top_videos(2025, 'Video');
 -- SELECT * FROM fn_top_videos(NULL, NULL);      -- todos los años y tipos
@@ -426,3 +495,7 @@ $$;
 -- SELECT * FROM fn_paises(NULL, 'Latinoamérica');
 -- SELECT * FROM fn_dispositivo_tipo(2024);
 -- SELECT * FROM fn_top_cuentas(2025, 'Enterprise');
+-- pruebas engagement
+-- SELECT * FROM fn_engagement_kpis(NULL, NULL);
+-- SELECT * FROM fn_engagement_calor(2025, 'Video');
+-- SELECT * FROM fn_engagement_duracion(NULL, NULL);

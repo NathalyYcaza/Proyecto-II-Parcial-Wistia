@@ -15,6 +15,7 @@ menu = st.navigation({
     "Audiencia": [
         st.Page("pages/3_Paises.py", title="Países"),
         st.Page("pages/4_Dispositivos.py", title="Dispositivos"),
+        st.Page("pages/6_Engagement.py", title="Engagement"),
     ],
     "Clientes": [
         st.Page("pages/5_Cuentas.py", title="Cuentas"),
