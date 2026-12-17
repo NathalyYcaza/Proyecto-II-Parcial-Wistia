@@ -1,5 +1,5 @@
 # Proyecto-II-Parcial-Wistia
-
+**Materia:** Base de Datos II | **Periodo:** 2026-2 | **Estado:** Completado
 Dashboard analítico de Wistia desarrollado con **Python, Streamlit y PostgreSQL** para el proyecto de **Bases de Datos II · UEES**.
 
 La aplicación consume el Data Warehouse `wistia_dw`, basado en un modelo dimensional de tipo estrella, y permite analizar reproducciones, contenido multimedia, audiencia, dispositivos, engagement y cuentas de clientes.
